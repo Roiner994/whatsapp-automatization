@@ -24,7 +24,7 @@ services:
     ports:
       - "5678:5678"
     environment:
-      - WEBHOOK_URL=https://tickets-biography-romance-our.trycloudflare.com
+      - WEBHOOK_URL=${N8N_API_URL}
       - GENERIC_TIMEZONE=America/New_York
       - DB_TYPE=postgresdb
       - DB_POSTGRESDB_HOST=postgres
