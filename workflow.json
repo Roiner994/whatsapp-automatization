@@ -1,6 +1,6 @@
 {
   "id": "KjCFKLKCdUKmgAgM",
-  "name": "Customer support WhatsApp bot - Final Audio Fix (v15)",
+  "name": "Customer support WhatsApp bot - Unified (v19)",
   "nodes": [
     {
       "parameters": {
@@ -82,7 +82,7 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-1.5-flash",
+        "modelName": "models/gemini-3.1-flash-lite-preview",
         "options": {}
       },
       "id": "c9d931c3-d88c-4d15-b8fe-787327c0200a",
@@ -211,19 +211,17 @@
     },
     {
       "parameters": {
-        "tableName": "chat_history",
-        "sessionId": "={{ $json.messages[0].from }}",
-        "connectionType": "internal",
-        "options": {}
+        "sessionId": "={{ $(\"when message received\").first().json.messages[0].from }}",
+        "windowSize": 10
       },
       "id": "a6de89dd-ada0-432c-9f8e-ece38264ad81",
-      "name": "Postgres Chat Memory",
-      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "name": "Window Buffer Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryWindowBufferChat",
       "position": [
         1800,
         900
       ],
-      "typeVersion": 1.1
+      "typeVersion": 1
     },
     {
       "parameters": {
@@ -231,7 +229,7 @@
         "phoneNumberId": "937961556074915",
         "recipientPhoneNumber": "={{ $node['when message received'].json.messages[0].from }}",
         "additionalFields": {},
-        "text": "={{ $node['cleanAnswer'].json.answer }}"
+        "textBody": "={{ $node['cleanAnswer'].json.answer }}"
       },
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
@@ -359,9 +357,9 @@
         "resource": "audio",
         "modelId": {
           "__rl": true,
-          "value": "models/gemini-1.5-flash",
+          "value": "models/gemini-3.1-flash-lite-preview",
           "mode": "list",
-          "cachedResultName": "models/gemini-1.5-flash"
+          "cachedResultName": "models/gemini-3.1-flash-lite-preview"
         },
         "inputType": "binary",
         "options": {}
@@ -544,7 +542,7 @@
         ]
       ]
     },
-    "Postgres Chat Memory": {
+    "Window Buffer Chat Memory": {
       "ai_memory": [
         [
           {

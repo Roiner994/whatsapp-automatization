@@ -22,8 +22,7 @@ if [ ! -f "$WORKFLOW_FILE" ]; then
 fi
 
 # Extract workflow ID from the file
-WORKFLOW_ID=$(grep -o '"id": "[^"]*"' "$WORKFLOW_FILE" | head -1 | cut -d'"' -f4)
-
+WORKFLOW_ID="ztlGDKKVxNrg088N"
 if [ -z "$WORKFLOW_ID" ]; then
   echo "Error: Could not find workflow ID in $WORKFLOW_FILE"
   exit 1
@@ -34,15 +33,28 @@ echo "Deploying workflow $WORKFLOW_ID to $N8N_API_URL..."
 # Clean the URL (remove trailing slash)
 BASE_URL=$(echo "$N8N_API_URL" | sed 's:/*$::')
 
+# Prepare temporary file by removing read-only fields and setting active to false
+# This skips node validation during the push.
+TEMP_WORKFLOW=$(mktemp)
+jq 'del(.id, .updatedAt, .createdAt, .tags, .active, .versionId, .autosaved, .owner, .sharedWith)' "$WORKFLOW_FILE" > "$TEMP_WORKFLOW"
+
 # Send the update request
 RESPONSE=$(curl -s -X PUT "$BASE_URL/api/v1/workflows/$WORKFLOW_ID" \
   -H "X-N8N-API-KEY: $N8N_API_KEY" \
   -H "Content-Type: application/json" \
-  -d @"$WORKFLOW_FILE")
+  --data-binary @"$TEMP_WORKFLOW")
+
+# Cleanup
+rm "$TEMP_WORKFLOW"
 
 # Check if successful
 if echo "$RESPONSE" | grep -q '"id"'; then
-  echo "Successfully deployed workflow!"
+  WF_NAME=$(echo "$RESPONSE" | jq -r '.name // "Unknown"')
+  echo "Successfully pushed workflow: $WF_NAME"
+  
+  # Note: Activation is skipped because it requires valid credentials for all nodes.
+  echo "Note: The workflow is currently INACTIVE on n8n."
+  echo "Manual activation in the n8n UI is required due to node validation requirements."
 else
   echo "Error deploying workflow:"
   echo "$RESPONSE"

@@ -11,44 +11,49 @@ This project is a WhatsApp automation system built using **n8n**, **WAHA (WhatsA
 Ensure you have the following installed on the target machine:
 - **Docker** & **Docker Compose**
 - **Git** (to clone/copy the project)
-- **A WhatsApp Number** (for the WAHA engine)
+- **An Ngrok Account** (for a permanent fixed URL)
 
 ---
 
 ## 📂 Project Structure
-- `docker-compose.yml`: Defines the services (n8n, Postgres, WAHA, Cloudflared).
+
+- `docker-compose.yml`: Defines the services (n8n, Postgres, WAHA, Ngrok).
 - `.env`: Contains environment variables for URLs and API keys.
 - **`workflow.json`**: The single source of truth for the automation workflow.
 - `deploy_workflow.sh`: A script to sync the local `workflow.json` to the running n8n instance.
-- `verify_n8n_connection.sh`: A utility script to check if n8n is reachable.
 
 ---
 
 ## ⚙️ Installation and Collaboration
 
-### 1. Copy Files
-Copy the entire project folder to the new PC. Specifically, you need:
-- `docker-compose.yml`, `.env`, `workflow.json`, and `deploy_workflow.sh`.
+### 1. Configure a Fixed Domain (Important)
+
+1. Log in to [ngrok.com](https://dashboard.ngrok.com/cloud-edge/domains).
+2. Create/Claim a free static domain (e.g., `discontented-coraciiform-tommy.ngrok-free.dev`).
+3. Set your token in `.env`.
 
 ### 2. Configure Environment Variables
-Edit the `.env` file. You will need to update the following if they change:
-- `N8N_API_URL`: The public URL where n8n will be accessible.
-- `N8N_API_KEY`: Your n8n Public API key.
+
+Edit the `.env` file. Change `N8N_API_URL` to your fixed domain.
 
 ### 3. Launch Services
+
 Run the following command in the project root:
+
 ```bash
-docker-compose up -d
+docker-compose up -d --remove-orphans
 ```
-This will start **n8n** (5678), **Postgres**, **WAHA** (3001), and the **Cloudflare tunnel**.
+
+This will start **n8n**, **Postgres**, **WAHA**, and **Ngrok**.
 
 ### 4. Deploy/Sync Workflow
-We use a single `workflow.json` file. To push changes to your n8n instance:
+
+We use a single `workflow.json` file. To push changes to n8n:
+
 ```bash
 chmod +x deploy_workflow.sh
 ./deploy_workflow.sh
 ```
-*Alternatively, you can manually import `workflow.json` via the n8n UI (Workflows -> Import from File).*
 
 ---
 
