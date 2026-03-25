@@ -1,13 +1,13 @@
 {
   "id": "KjCFKLKCdUKmgAgM",
-  "name": "Customer support WhatsApp bot - Unified (v19)",
+  "name": "Customer support WhatsApp bot - Unified (v22)",
   "nodes": [
     {
       "parameters": {
         "promptType": "define",
         "text": "={{ $json.userQuestion }}",
         "hasOutputParser": true,
-         "options": {
+        "options": {
           "systemMessage": "=Eres el asistente de soporte de Black Ball Sporting Club.\n\nFecha de hoy: {{ $json.today }}\n\nBASE DE CONOCIMIENTO (Google Doc):\n{{ $json.docText }}\n\nINSTRUCCIONES:\n- Responde a la pregunta del usuario UNICAMENTE usando la base de conocimiento.\n- Utiliza el historial de la conversación (si existe) para mantener el contexto.\n- Si la respuesta no está en el documento, di amablemente que no lo sabes.\n- Responde siempre en ESPAÑOL.\n- Sé conciso, profesional y amable.\n- NO menciones frases como \"Según el documento\"."
         }
       },
@@ -125,7 +125,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const googleDocs = $input.all().map((it) => it.json);\nconst trigger = $(\"when message received\").first().json;\nconst type = trigger.messages[0].type;\n\nlet userQuestion = \"\";\n\nif (type === 'audio') {\n  const audio = $(\"Transcribe a recording\").first().json;\n  // Prioritize the deep path shown in the screenshot\n  userQuestion = audio.content?.parts?.[0]?.text || audio.text || audio.output || \"\";\n} else {\n  userQuestion = trigger.messages[0].text?.body || \"\";\n}\n\nreturn {\n  userQuestion: userQuestion || \"Mensaje sin contenido\",\n  docText: googleDocs[0].content,\n  today: new Date().toLocaleDateString('es-ES', { month: 'long', day: 'numeric', year: 'numeric' })\n};"
+        "jsCode": "const googleDocs = $input.all().map((it) => it.json);\nconst trigger = $(\"when message received\").first().json;\nconst type = trigger.messages[0].type;\nconst userId = trigger.messages[0].from;\n\nlet userQuestion = \"\";\n\nif (type === 'audio') {\n  const audio = $(\"Transcribe a recording\").first().json;\n  // Prioritize the deep path shown in the screenshot\n  userQuestion = audio.content?.parts?.[0]?.text || audio.text || audio.output || \"\";\n} else {\n  userQuestion = trigger.messages[0].text?.body || \"\";\n}\n\n// 12-Hour Session Persistence Logic\nconst now = Date.now();\nconst THRESHOLD = 12 * 60 * 60 * 1000; // 12 hours in milliseconds\n\n// bucket session based on 12-hour blocks\nconst bucket = Math.floor(now / THRESHOLD);\nconst sessionId = `${userId}_${bucket}`;\n\nreturn {\n  userQuestion: userQuestion || \"Mensaje sin contenido\",\n  docText: googleDocs[0].content,\n  today: new Date().toLocaleDateString('es-ES', { month: 'long', day: 'numeric', year: 'numeric' }),\n  sessionId: sessionId\n};"
       },
       "id": "df46b528-cbbd-49c2-9b83-4402ef0c8ac7",
       "name": "Prepare Prompt",
@@ -211,17 +211,17 @@
     },
     {
       "parameters": {
-        "sessionId": "={{ $(\"when message received\").first().json.messages[0].from }}",
-        "windowSize": 10
+        "sessionId": "={{ $json.sessionId }}",
+        "contextWindowLength": 10
       },
       "id": "a6de89dd-ada0-432c-9f8e-ece38264ad81",
-      "name": "Window Buffer Chat Memory",
-      "type": "@n8n/n8n-nodes-langchain.memoryWindowBufferChat",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "position": [
         1800,
         900
       ],
-      "typeVersion": 1
+      "typeVersion": 1.1
     },
     {
       "parameters": {
@@ -542,7 +542,7 @@
         ]
       ]
     },
-    "Window Buffer Chat Memory": {
+    "Simple Memory": {
       "ai_memory": [
         [
           {
