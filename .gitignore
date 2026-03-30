@@ -1,7 +1,32 @@
+# Environment & secrets
 .env
+
+# System files
 .DS_Store
+
+# Agent / IDE
 .agent/
+
+# Dependencies
 node_modules/
+
+# Build artifacts
 dist/
 build/
+
+# Logs
 *.log
+
+# The live workflow.json contains YOUR credential IDs after setup.
+# Only the sanitized template (workflow.template.json) is committed.
+workflow.json
+
+# Test artifacts
+test_push.json
+
+# Development-only patch scripts (contain hardcoded creds from dev environment)
+patch_inline_flow.js
+patch_workflow.js
+
+# Deploy log
+deploy.log

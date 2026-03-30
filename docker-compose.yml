@@ -22,7 +22,7 @@ services:
     environment:
       - WHATSAPP_DEFAULT_ENGINE=WEBJS
       - WHATSAPP_SWAGGER_ENABLED=true
-      - WHATSAPP_API_KEY=secret
+      - WHATSAPP_API_KEY=${WAHA_API_KEY:-secret}
     volumes:
       - waha_data:/app/.waha
     networks:
@@ -33,13 +33,11 @@ services:
     restart: always
     environment:
       - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
-    command: http n8n:5678 --url discontented-coraciiform-tommy.ngrok-free.dev
+    command: http n8n:5678 --url ${NGROK_DOMAIN}
     depends_on:
       - n8n
     networks:
       - autostream_net
-
-# (Removed Cloudflare tunnel as per request for a fixed URL)
 
 volumes:
   n8n_data:

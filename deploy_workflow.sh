@@ -1,4 +1,8 @@
 #!/bin/bash
+# ============================================================
+#  Deploy/sync workflow.json to a running n8n instance
+#  Reads N8N_API_URL, N8N_API_KEY, and N8N_WORKFLOW_ID from .env
+# ============================================================
 
 # Load environment variables
 if [ -f .env ]; then
@@ -9,8 +13,8 @@ else
 fi
 
 # Check for required variables
-if [ -z "$N8N_API_URL" ] || [ -z "$N8N_API_KEY" ]; then
-  echo "Error: N8N_API_URL or N8N_API_KEY not set in .env"
+if [ -z "$N8N_API_URL" ] || [ -z "$N8N_API_KEY" ] || [ -z "$N8N_WORKFLOW_ID" ]; then
+  echo "Error: N8N_API_URL, N8N_API_KEY, or N8N_WORKFLOW_ID not set in .env"
   exit 1
 fi
 
@@ -21,25 +25,17 @@ if [ ! -f "$WORKFLOW_FILE" ]; then
   exit 1
 fi
 
-# Extract workflow ID from the file
-WORKFLOW_ID="ztlGDKKVxNrg088N"
-if [ -z "$WORKFLOW_ID" ]; then
-  echo "Error: Could not find workflow ID in $WORKFLOW_FILE"
-  exit 1
-fi
-
-echo "Deploying workflow $WORKFLOW_ID to $N8N_API_URL..."
+echo "Deploying workflow $N8N_WORKFLOW_ID to $N8N_API_URL..."
 
 # Clean the URL (remove trailing slash)
 BASE_URL=$(echo "$N8N_API_URL" | sed 's:/*$::')
 
-# Prepare temporary file by removing read-only fields and setting active to false
-# This skips node validation during the push.
+# Prepare temporary file by removing read-only fields
 TEMP_WORKFLOW=$(mktemp)
-jq 'del(.id, .updatedAt, .createdAt, .tags, .active, .versionId, .autosaved, .owner, .sharedWith)' "$WORKFLOW_FILE" > "$TEMP_WORKFLOW"
+jq 'del(.id, .updatedAt, .createdAt, .tags, .active, .versionId, .shared, .activeVersion, .versionCounter, .triggerCount)' "$WORKFLOW_FILE" > "$TEMP_WORKFLOW"
 
 # Send the update request
-RESPONSE=$(curl -s -X PUT "$BASE_URL/api/v1/workflows/$WORKFLOW_ID" \
+RESPONSE=$(curl -s -X PUT "$BASE_URL/api/v1/workflows/$N8N_WORKFLOW_ID" \
   -H "X-N8N-API-KEY: $N8N_API_KEY" \
   -H "Content-Type: application/json" \
   --data-binary @"$TEMP_WORKFLOW")
@@ -50,9 +46,7 @@ rm "$TEMP_WORKFLOW"
 # Check if successful
 if echo "$RESPONSE" | grep -q '"id"'; then
   WF_NAME=$(echo "$RESPONSE" | jq -r '.name // "Unknown"')
-  echo "Successfully pushed workflow: $WF_NAME"
-  
-  # Note: Activation is skipped because it requires valid credentials for all nodes.
+  echo "✅ Successfully pushed workflow: $WF_NAME"
   echo "Note: The workflow is currently INACTIVE on n8n."
   echo "Manual activation in the n8n UI is required due to node validation requirements."
 else
