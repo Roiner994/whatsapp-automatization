@@ -1,6 +1,6 @@
 # WhatsApp Automatization Bot
 
-A fully automated WhatsApp customer support system powered by **n8n**, **Google Gemini AI**, and **Meta WhatsApp Cloud API**. It handles text & voice messages, maintains conversational memory, and can even recover verification codes from email.
+A fully automated WhatsApp customer support system powered by **n8n**, **Google Gemini AI**, and **Meta WhatsApp Cloud API**. It handles text, voice & image messages, detects payment receipts, logs them with currency conversion, and can recover verification codes from email.
 
 ---
 
@@ -8,6 +8,9 @@ A fully automated WhatsApp customer support system powered by **n8n**, **Google 
 
 - 🤖 **AI-Powered Support** — Uses Google Gemini to answer customer questions from a knowledge base (Google Doc)
 - 🎙️ **Audio Transcription** — Automatically transcribes voice messages and responds
+- 📸 **Payment Image Detection** — Detects Pago Móvil, bank transfers (BS), and USDT/Zinli/Binance payments from screenshots using Gemini Vision
+- 💱 **Currency Conversion** — Auto-converts BS to USD using live BCV and paralelo rates (via dolarapi.com)
+- 📊 **Payment Logging** — Logs payments to Google Sheets with daily tabs and summary formulas
 - 🧠 **Conversational Memory** — Maintains context for 12-hour sessions per user
 - 📋 **Conversation Logging** — Logs all interactions to a Google Sheet
 - 🔐 **Verification Code Recovery** — Retrieves verification codes from email for authorized users
@@ -19,10 +22,11 @@ A fully automated WhatsApp customer support system powered by **n8n**, **Google 
 
 ```text
 User (WhatsApp) → Meta Cloud API → ngrok tunnel → n8n (workflow engine)
-                                                      ├── Google Gemini AI (LLM)
+                                                      ├── Google Gemini AI (LLM + Vision)
                                                       ├── Google Docs (knowledge base)
-                                                      ├── Google Sheets (logging)
-                                                      └── Gmail API (code recovery)
+                                                      ├── Google Sheets (logging + payments)
+                                                      ├── Gmail API (code recovery)
+                                                      └── DolarAPI (BCV/paralelo rates)
 ```
 
 **Services (via Docker Compose):**
@@ -141,6 +145,7 @@ Create the following Google resources and paste their IDs into `.env`:
 | Google Doc   | `GOOGLE_DOCS_KNOWLEDGE_BASE_ID` | Your company's FAQ / knowledge base |
 | Google Sheet | `GOOGLE_SHEETS_LOG_ID`          | For logging all conversations |
 | Google Sheet | `GOOGLE_SHEETS_USER_DB_ID`      | User DB with columns: `number`, `service`, `emailAsociated` |
+| Google Sheet | `GOOGLE_SHEETS_PAYMENTS_ID`     | Payment logging (daily tabs with BCV/paralelo conversion) |
 
 > **Tip:** The ID is the long string in the URL — e.g., `docs.google.com/document/d/`**`THIS_PART`**`/edit`
 

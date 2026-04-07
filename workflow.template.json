@@ -1,5 +1,5 @@
 {
-  "name": "Customer support WhatsApp bot - Unified (v36)",
+  "name": "Customer support WhatsApp bot - Unified (v37)",
   "nodes": [
     {
       "parameters": {
@@ -113,7 +113,7 @@
         100,
         680
       ],
-            "typeVersion": 1,
+      "typeVersion": 1,
       "credentials": {
         "whatsAppTriggerApi": {
           "id": "__CRED_WHATSAPP_TRIGGER__",
@@ -237,7 +237,7 @@
       ],
       "id": "2da0d799-1a19-4a4a-ae33-71a5b934e6a6",
       "name": "Send message",
-            "credentials": {
+      "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
           "name": "WhatsApp account"
@@ -291,6 +291,28 @@
                 ]
               },
               "output": 1
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "img-c1",
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "image"
+                  }
+                ]
+              },
+              "output": 2
             }
           ]
         }
@@ -769,7 +791,7 @@
       ],
       "id": "send-code-reply-id",
       "name": "Send Code Reply",
-            "credentials": {
+      "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
           "name": "WhatsApp account"
@@ -792,7 +814,7 @@
       ],
       "id": "send-error-no-user-id",
       "name": "Send Error (No User)",
-            "credentials": {
+      "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
           "name": "WhatsApp account"
@@ -815,7 +837,331 @@
       ],
       "id": "send-error-no-code-id",
       "name": "Send Error (No Email)",
-            "credentials": {
+      "credentials": {
+        "whatsAppApi": {
+          "id": "__CRED_WHATSAPP_API__",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $json.messages[0].image.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "img-get-metadata-id",
+      "name": "Get Image Metadata",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        500,
+        1200
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__CRED_HTTP_HEADER_AUTH__",
+          "name": "WhatsApp Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "responseFormat": "file",
+        "options": {}
+      },
+      "id": "img-download-id",
+      "name": "Download Image File",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        700,
+        1200
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__CRED_HTTP_HEADER_AUTH__",
+          "name": "WhatsApp Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash"
+        },
+        "inputType": "binary",
+        "text": "Analiza esta imagen cuidadosamente. Determina si es un comprobante de pago venezolano (Pago Móvil, transferencia bancaria en bolívares) o un pago/transferencia en USDT o dólares (Binance, Zinli, u otra plataforma).\n\nIndicadores de que ES un pago:\n- Contiene \"Bs\", \"Bs.\", \"Bolívares\", \"USDT\", \"USD\"\n- Muestra un monto numérico\n- Tiene número de referencia u operación\n- Fecha y hora de transacción\n- Logos de bancos venezolanos (Mercantil, BDV, Banesco, Provincial, etc.) o plataformas (Binance, Zinli)\n- Palabras como \"exitoso\", \"completado\", \"comprobante\", \"transferencia\", \"pago móvil\", \"Tpago\"\n\nResponde ESTRICTAMENTE en formato JSON sin markdown ni backticks:\n{\n  \"isPayment\": true o false,\n  \"type\": \"pago_movil\" | \"transferencia_bs\" | \"usdt\" | \"zinli\" | \"binance\" | \"otro\",\n  \"currency\": \"BS\" | \"USD\" | \"USDT\",\n  \"amount\": número sin puntos de miles con punto decimal (ej: 31010.00),\n  \"reference\": \"número de referencia/operación\",\n  \"date\": \"fecha DD/MM/YYYY\",\n  \"time\": \"hora HH:MM:SS o null\",\n  \"beneficiaryName\": \"nombre del beneficiario o concepto\",\n  \"beneficiaryPhone\": \"teléfono 04XX-XXXXXXX o null\",\n  \"beneficiaryId\": \"cédula/RIF o null\",\n  \"bankName\": \"nombre del banco\",\n  \"concept\": \"concepto de la transacción o null\",\n  \"description\": \"breve descripción si NO es un pago\"\n}\nSi un campo no es visible, usa null. Convierte formato venezolano (31.010,00) a decimal (31010.00).",
+        "options": {}
+      },
+      "id": "img-analyze-id",
+      "name": "Analyze Payment Image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "position": [
+        950,
+        1200
+      ],
+      "typeVersion": 1.1,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "__CRED_GEMINI_API__",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let data;\ntry {\n  let text = $json.text || $json.output || ($json.content && $json.content.parts && $json.content.parts[0] && $json.content.parts[0].text) || \"\";\n  text = text.replace(/```json/g, \"\").replace(/```/g, \"\").trim();\n  data = JSON.parse(text);\n} catch (e) {\n  data = { isPayment: false, description: \"No se pudo analizar la imagen.\" };\n}\nconst userId = $('when message received').first().json.messages[0].from;\nreturn [{ json: { ...data, userId } }];"
+      },
+      "id": "img-parse-payment-id",
+      "name": "Parse Payment Analysis",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1200,
+        1200
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "p1",
+                    "leftValue": "={{ $json.isPayment }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "output": 0
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "p2",
+                    "leftValue": "={{ $json.isPayment }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "output": 1
+            }
+          ]
+        }
+      },
+      "id": "img-is-payment-id",
+      "name": "Is Payment?",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        1400,
+        1200
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "__WHATSAPP_PHONE_NUMBER_ID__",
+        "recipientPhoneNumber": "={{ $json.userId }}",
+        "additionalFields": {},
+        "textBody": "⏳ Verificando pago..."
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        1100
+      ],
+      "id": "img-send-verificando-id",
+      "name": "Send Verificando",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "__CRED_WHATSAPP_API__",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://ve.dolarapi.com/v1/dolares",
+        "options": {}
+      },
+      "id": "img-fetch-rates-id",
+      "name": "Fetch Dollar Rates",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1800,
+        1100
+      ],
+      "typeVersion": 4.1
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(it => it.json);\nconst oficial = items.find(r => r.fuente === 'oficial') || {};\nconst paralelo = items.find(r => r.fuente === 'paralelo') || {};\nconst payment = $('Parse Payment Analysis').first().json;\n\nconst tasaBCV = oficial.promedio || 0;\nconst tasaParalelo = paralelo.promedio || 0;\nlet montoUSD_BCV = 0, montoUSD_Paralelo = 0;\n\nif ((payment.currency === 'BS') && payment.amount) {\n  montoUSD_BCV = parseFloat((payment.amount / tasaBCV).toFixed(2));\n  montoUSD_Paralelo = parseFloat((payment.amount / tasaParalelo).toFixed(2));\n} else if (payment.currency === 'USD' || payment.currency === 'USDT') {\n  montoUSD_BCV = payment.amount || 0;\n  montoUSD_Paralelo = payment.amount || 0;\n}\n\nconst now = new Date();\nconst dd = String(now.getDate()).padStart(2, '0');\nconst mm = String(now.getMonth() + 1).padStart(2, '0');\nconst yyyy = now.getFullYear();\nconst sheetName = dd + '-' + mm + '-' + yyyy;\n\nconst nombre = payment.beneficiaryName || payment.concept || '';\nconst summaryLines = [\n  '✅ Pago registrado:',\n  '📋 Ref: ' + (payment.reference || 'N/A'),\n  '👤 Nombre: ' + (nombre || 'N/A'),\n  '💰 Monto: ' + (payment.amount || 'N/A') + ' ' + (payment.currency || ''),\n];\nif (payment.currency === 'BS') {\n  summaryLines.push('💵 USD (BCV): $' + montoUSD_BCV + ' (Tasa: ' + tasaBCV + ')');\n  summaryLines.push('💵 USD (Paralelo): $' + montoUSD_Paralelo + ' (Tasa: ' + tasaParalelo + ')');\n} else {\n  summaryLines.push('💵 Monto USD: $' + payment.amount);\n}\nsummaryLines.push('📅 Fecha: ' + (payment.date || 'N/A'));\nsummaryLines.push('🏦 Banco: ' + (payment.bankName || 'N/A'));\n\nreturn [{\n  json: {\n    sheetName,\n    fecha: payment.date || (dd + '/' + mm + '/' + yyyy),\n    hora: payment.time || (now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0')),\n    nombre,\n    referencia: payment.reference || '',\n    tipo: payment.type || '',\n    montoOriginal: payment.amount || 0,\n    moneda: payment.currency || '',\n    tasaBCV, tasaParalelo, montoUSD_BCV, montoUSD_Paralelo,\n    telefonoEmisor: payment.userId,\n    banco: payment.bankName || '',\n    summaryText: summaryLines.join('\\n'),\n    createTabBody: JSON.stringify({ requests: [{ addSheet: { properties: { title: sheetName } } }] }),\n    headersBody: JSON.stringify({\n      valueInputOption: 'USER_ENTERED',\n      data: [\n        { range: sheetName + '!A1:M1', values: [['Fecha','Hora','Nombre','Referencia','Tipo','Monto Original','Moneda','Tasa BCV','Tasa Paralelo','Monto USD (BCV)','Monto USD (Paralelo)','Teléfono Emisor','Banco']] },\n        { range: sheetName + '!O1:P5', values: [\n          ['RESUMEN DEL DÍA',''],\n          ['Total BS','=SUMIF(G:G,\\\"BS\\\",F:F)'],\n          ['Total USD (BCV)','=SUM(J:J)'],\n          ['Total USD (Paralelo)','=SUM(K:K)'],\n          ['Cantidad Pagos','=COUNTA(A2:A)']\n        ]}\n      ]\n    }),\n    appendBody: JSON.stringify({\n      values: [[\n        payment.date || (dd + '/' + mm + '/' + yyyy),\n        payment.time || (now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0')),\n        nombre,\n        payment.reference || '',\n        payment.type || '',\n        payment.amount || 0,\n        payment.currency || '',\n        tasaBCV, tasaParalelo, montoUSD_BCV, montoUSD_Paralelo,\n        payment.userId,\n        payment.bankName || ''\n      ]]\n    })\n  }\n}];"
+      },
+      "id": "img-calc-payment-id",
+      "name": "Calculate Payment",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2000,
+        1100
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/__GOOGLE_SHEETS_PAYMENTS_ID__:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.createTabBody }}",
+        "options": {}
+      },
+      "id": "img-create-sheet-id",
+      "name": "Create Sheet Tab",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        2200,
+        1100
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED_GOOGLE_SHEETS__",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/__GOOGLE_SHEETS_PAYMENTS_ID__/values:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Calculate Payment').first().json.headersBody }}",
+        "options": {}
+      },
+      "id": "img-set-headers-id",
+      "name": "Set Headers & Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        2400,
+        1100
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED_GOOGLE_SHEETS__",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/__GOOGLE_SHEETS_PAYMENTS_ID__/values/{{ encodeURIComponent($('Calculate Payment').first().json.sheetName) }}!A:M:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Calculate Payment').first().json.appendBody }}",
+        "options": {}
+      },
+      "id": "img-append-row-id",
+      "name": "Append Payment Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        2600,
+        1100
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED_GOOGLE_SHEETS__",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "__WHATSAPP_PHONE_NUMBER_ID__",
+        "recipientPhoneNumber": "={{ $('Parse Payment Analysis').first().json.userId }}",
+        "additionalFields": {},
+        "textBody": "={{ $('Calculate Payment').first().json.summaryText }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2800,
+        1100
+      ],
+      "id": "img-send-confirm-id",
+      "name": "Send Payment Confirmation",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "__CRED_WHATSAPP_API__",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "__WHATSAPP_PHONE_NUMBER_ID__",
+        "recipientPhoneNumber": "={{ $json.userId }}",
+        "additionalFields": {},
+        "textBody": "={{ $json.description || \"No pude identificar el contenido de la imagen.\" }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        1350
+      ],
+      "id": "img-send-desc-id",
+      "name": "Send Image Description",
+      "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
           "name": "WhatsApp account"
@@ -847,6 +1193,13 @@
         [
           {
             "node": "Get Audio Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Image Metadata",
             "type": "main",
             "index": 0
           }
@@ -1183,6 +1536,134 @@
         [
           {
             "node": "If Email Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Image Metadata": {
+      "main": [
+        [
+          {
+            "node": "Download Image File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image File": {
+      "main": [
+        [
+          {
+            "node": "Analyze Payment Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Payment Image": {
+      "main": [
+        [
+          {
+            "node": "Parse Payment Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Payment Analysis": {
+      "main": [
+        [
+          {
+            "node": "Is Payment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Payment?": {
+      "main": [
+        [
+          {
+            "node": "Send Verificando",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Image Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Verificando": {
+      "main": [
+        [
+          {
+            "node": "Fetch Dollar Rates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Dollar Rates": {
+      "main": [
+        [
+          {
+            "node": "Calculate Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Payment": {
+      "main": [
+        [
+          {
+            "node": "Create Sheet Tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Sheet Tab": {
+      "main": [
+        [
+          {
+            "node": "Set Headers & Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Headers & Summary": {
+      "main": [
+        [
+          {
+            "node": "Append Payment Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Payment Row": {
+      "main": [
+        [
+          {
+            "node": "Send Payment Confirmation",
             "type": "main",
             "index": 0
           }

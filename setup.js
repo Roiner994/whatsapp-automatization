@@ -49,7 +49,7 @@ const REQUIRED_VARS = [
   'WHATSAPP_BUSINESS_ACCOUNT_ID', 'WHATSAPP_VERIFY_TOKEN',
   'GEMINI_API_KEY',
   'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET',
-  'GOOGLE_DOCS_KNOWLEDGE_BASE_ID', 'GOOGLE_SHEETS_LOG_ID', 'GOOGLE_SHEETS_USER_DB_ID'
+  'GOOGLE_DOCS_KNOWLEDGE_BASE_ID', 'GOOGLE_SHEETS_LOG_ID', 'GOOGLE_SHEETS_USER_DB_ID', 'GOOGLE_SHEETS_PAYMENTS_ID'
 ];
 
 const missing = REQUIRED_VARS.filter(v => !process.env[v] || process.env[v].startsWith('your_'));
@@ -223,6 +223,7 @@ function buildWorkflow(credIds) {
     '__GOOGLE_DOCS_KNOWLEDGE_BASE_ID__': process.env.GOOGLE_DOCS_KNOWLEDGE_BASE_ID,
     '__GOOGLE_SHEETS_LOG_ID__': process.env.GOOGLE_SHEETS_LOG_ID,
     '__GOOGLE_SHEETS_USER_DB_ID__': process.env.GOOGLE_SHEETS_USER_DB_ID,
+    '__GOOGLE_SHEETS_PAYMENTS_ID__': process.env.GOOGLE_SHEETS_PAYMENTS_ID,
   };
 
   for (const [placeholder, value] of Object.entries(replacements)) {
