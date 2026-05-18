@@ -27,6 +27,7 @@ test_push.json
 # Development-only patch scripts (contain hardcoded creds from dev environment)
 patch_inline_flow.js
 patch_workflow.js
+patch_payment_flow.js
 
 # Deploy log
 deploy.log

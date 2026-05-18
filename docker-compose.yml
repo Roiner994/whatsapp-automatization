@@ -33,7 +33,7 @@ services:
     restart: always
     environment:
       - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
-    command: http n8n:5678 --url ${NGROK_DOMAIN}
+    command: http n8n:5678 --url ${NGROK_DOMAIN} --log=stdout
     depends_on:
       - n8n
     networks:

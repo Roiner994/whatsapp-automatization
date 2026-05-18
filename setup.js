@@ -59,7 +59,8 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const BASE_URL = process.env.N8N_API_URL.replace(/\/+$/, '');
+const BASE_URL = 'http://localhost:5678'; // Use local port for setup instead of ngrok URL to avoid agent blocking
+const PUBLIC_URL = process.env.N8N_API_URL.replace(/\/+$/, '');
 const API_KEY = process.env.N8N_API_KEY;
 
 // ─── HTTP helper ────────────────────────────────────────────
@@ -327,11 +328,11 @@ async function main() {
   console.log('══════════════════════════════════════════════════');
   console.log('');
   console.log('Next steps:');
-  console.log('  1. Open n8n: ' + BASE_URL);
+  console.log('  1. Open n8n: ' + PUBLIC_URL);
   console.log('  2. Go to Credentials → Google Sheets/Docs/Gmail accounts');
   console.log('     Click "Sign in with Google" to complete OAuth2 authorization');
   console.log('  3. Configure WhatsApp webhook in Meta Developer Portal:');
-  console.log(`     Callback URL: ${BASE_URL}/webhook/whatsapp`);
+  console.log(`     Callback URL: ${PUBLIC_URL}/webhook/whatsapp`);
   console.log(`     Verify Token: ${process.env.WHATSAPP_VERIFY_TOKEN}`);
   console.log('  4. Activate the workflow if it wasn\'t auto-activated');
   console.log('');
