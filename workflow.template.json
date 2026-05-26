@@ -71,7 +71,7 @@
         "options": {}
       },
       "id": "66c83de5-413a-440f-804e-15b137beb873",
-      "name": "If",
+      "name": "If within 24h window",
       "type": "n8n-nodes-base.if",
       "position": [
         2600,
@@ -123,7 +123,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const googleDocs = $input.all().map((it) => it.json);\nconst trigger = $(\"when message received\").first().json;\nconst type = trigger.messages[0].type;\nconst userId = trigger.messages[0].from;\n\nlet userQuestion = \"\";\n\nif (type === 'audio') {\n  const audio = $(\"Transcribe a recording\").first().json;\n  // Prioritize the deep path shown in the screenshot\n  userQuestion = audio.content?.parts?.[0]?.text || audio.text || audio.output || \"\";\n} else {\n  userQuestion = trigger.messages[0].text?.body || \"\";\n}\n\n// 12-Hour Session Persistence Logic\nconst now = Date.now();\nconst THRESHOLD = 12 * 60 * 60 * 1000; // 12 hours in milliseconds\n\n// bucket session based on 12-hour blocks\nconst bucket = Math.floor(now / THRESHOLD);\nconst sessionId = `${userId}_${bucket}`;\n\nreturn {\n  userQuestion: userQuestion || \"Mensaje sin contenido\",\n  docText: googleDocs[0].content,\n  today: new Date().toLocaleDateString('es-ES', { month: 'long', day: 'numeric', year: 'numeric' }),\n  sessionId: sessionId,\n  userId: userId\n};"
+        "jsCode": "const googleDocs = $input.all().map((it) => it.json);\nconst trigger = $(\"when message received\").first().json;\nconst type = trigger.messages[0].type;\nconst userId = trigger.messages[0].from;\n\nlet userQuestion = \"\";\n\nif (type === 'audio') {\n  const audio = $(\"Transcribe Audio with Gemini\").first().json;\n  // Prioritize the deep path shown in the screenshot\n  userQuestion = audio.content?.parts?.[0]?.text || audio.text || audio.output || \"\";\n} else {\n  userQuestion = trigger.messages[0].text?.body || \"\";\n}\n\n// 12-Hour Session Persistence Logic\nconst now = Date.now();\nconst THRESHOLD = 12 * 60 * 60 * 1000; // 12 hours in milliseconds\n\n// bucket session based on 12-hour blocks\nconst bucket = Math.floor(now / THRESHOLD);\nconst sessionId = `${userId}_${bucket}`;\n\nreturn {\n  userQuestion: userQuestion || \"Mensaje sin contenido\",\n  docText: googleDocs[0].content,\n  today: new Date().toLocaleDateString('es-ES', { month: 'long', day: 'numeric', year: 'numeric' }),\n  sessionId: sessionId,\n  userId: userId\n};"
       },
       "id": "df46b528-cbbd-49c2-9b83-4402ef0c8ac7",
       "name": "Prepare Prompt",
@@ -160,7 +160,7 @@
         "options": {}
       },
       "id": "19de46dc-add8-4cad-81a9-6e5b341f1f33",
-      "name": "Google Sheets",
+      "name": "Log Conversation to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "position": [
         2200,
@@ -179,7 +179,7 @@
         "options": {}
       },
       "id": "b622392e-65dc-4d27-a5f9-d27ea57aae61",
-      "name": "Date & Time",
+      "name": "Get Current Timestamp",
       "type": "n8n-nodes-base.dateTime",
       "position": [
         2000,
@@ -193,7 +193,7 @@
         "documentURL": "__GOOGLE_DOCS_KNOWLEDGE_BASE_ID__"
       },
       "id": "8f4a786b-fc6d-4e2f-b8df-c605475afc81",
-      "name": "company's knowledge",
+      "name": "Get Company Knowledge Base Docs",
       "type": "n8n-nodes-base.googleDocs",
       "position": [
         1200,
@@ -384,7 +384,7 @@
         "options": {}
       },
       "id": "d8036aeb-0fcf-4a10-9869-556f97370d53",
-      "name": "Transcribe a recording",
+      "name": "Transcribe Audio with Gemini",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "position": [
         950,
@@ -419,7 +419,7 @@
         "options": {}
       },
       "id": "intent-model-id",
-      "name": "Intent Model",
+      "name": "Intent Model (Gemini)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "position": [
         1600,
@@ -585,7 +585,7 @@
         "options": {}
       },
       "id": "gmail-search-id",
-      "name": "Search Gmail",
+      "name": "Search Verification Email in Gmail",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         2700,
@@ -621,7 +621,7 @@
         "options": {}
       },
       "id": "get-full-email-id",
-      "name": "Get Full Email",
+      "name": "Get Verification Email Content",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         3000,
@@ -701,7 +701,7 @@
         "options": {}
       },
       "id": "extract-model-id",
-      "name": "Extract Model",
+      "name": "Extract Model (Gemini)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "position": [
         3500,
@@ -790,7 +790,7 @@
         -100
       ],
       "id": "send-code-reply-id",
-      "name": "Send Code Reply",
+      "name": "Send Verification Code on WhatsApp",
       "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
@@ -813,7 +813,7 @@
         300
       ],
       "id": "send-error-no-user-id",
-      "name": "Send Error (No User)",
+      "name": "Send Unauthorized Error on WhatsApp",
       "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
@@ -836,7 +836,7 @@
         100
       ],
       "id": "send-error-no-code-id",
-      "name": "Send Error (No Email)",
+      "name": "Send Email Not Found Error on WhatsApp",
       "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
@@ -903,7 +903,7 @@
         "options": {}
       },
       "id": "img-analyze-id",
-      "name": "Analyze Payment Image",
+      "name": "Analyze Payment Image with Gemini Vision",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "position": [
         950,
@@ -1007,7 +1007,7 @@
         1100
       ],
       "id": "img-send-verificando-id",
-      "name": "Send Verificando",
+      "name": "Send Verifying Status on WhatsApp",
       "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
@@ -1022,7 +1022,7 @@
         "options": {}
       },
       "id": "img-fetch-rates-id",
-      "name": "Fetch Dollar Rates",
+      "name": "Fetch Current Dolar Rates",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         1800,
@@ -1055,7 +1055,7 @@
         "options": {}
       },
       "id": "img-create-sheet-id",
-      "name": "Create Sheet Tab",
+      "name": "Create Daily Sheet Tab",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         2200,
@@ -1082,7 +1082,7 @@
         "options": {}
       },
       "id": "img-set-headers-id",
-      "name": "Set Headers & Summary",
+      "name": "Initialize Sheet Headers & Summary",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         2400,
@@ -1108,7 +1108,7 @@
         "options": {}
       },
       "id": "img-append-row-id",
-      "name": "Append Payment Row",
+      "name": "Save Payment Row to Google Sheet",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         2600,
@@ -1137,7 +1137,7 @@
         1100
       ],
       "id": "img-send-confirm-id",
-      "name": "Send Payment Confirmation",
+      "name": "Send Payment Confirmation on WhatsApp",
       "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
@@ -1160,13 +1160,93 @@
         1350
       ],
       "id": "img-send-desc-id",
-      "name": "Send Image Description",
+      "name": "Send Visual Description on WhatsApp",
       "credentials": {
         "whatsAppApi": {
           "id": "__CRED_WHATSAPP_API__",
           "name": "WhatsApp account"
         }
       }
+    },
+    {
+      "parameters": {
+        "content": "### 📥 WhatsApp Trigger & Router\nIncoming WhatsApp messages are received via Meta webhook and routed by type:\n- **Text** ➔ Intent Classifier / AI FAQ\n- **Audio** ➔ Transcript + FAQ\n- **Image** ➔ Receipt Verification",
+        "height": 250,
+        "width": 380,
+        "color": 6
+      },
+      "id": "sticky-trigger-router",
+      "name": "Sticky Note - Trigger Router",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        50,
+        580
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### 🎙️ Audio Transcription\nDownloads the voice note (.ogg) from Meta API, and transcribes it using Gemini to extract the user's question text.",
+        "height": 250,
+        "width": 650,
+        "color": 4
+      },
+      "id": "sticky-audio",
+      "name": "Sticky Note - Audio",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        450,
+        750
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### 📸 Receipt Verification & Payment Processing\n- Analyzes screenshot images using Gemini Vision to detect payment metadata (USDT, Pago Móvil, transfers).\n- Converts Bs. to USD using live BCV/paralelo rates from DolarAPI.\n- Checks if daily sheet exists, initializes it if needed, and logs the transaction.",
+        "height": 450,
+        "width": 2550,
+        "color": 3
+      },
+      "id": "sticky-payment",
+      "name": "Sticky Note - Payment",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        450,
+        1020
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### 🤖 AI Support Chatbot & Conversational Memory\n- Uses Google Doc knowledge base as source of truth for FAQs.\n- Maintains session conversation history using window memory buffer (12h).\n- Verifies message falls within the active WhatsApp 24-hour window.",
+        "height": 420,
+        "width": 2050,
+        "color": 1
+      },
+      "id": "sticky-support",
+      "name": "Sticky Note - Support",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1150,
+        580
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### 🔐 Verification Code Recovery\n- Detects when the user is requesting an access code.\n- Queries Google Sheets user DB to verify if user's phone number is authorized for the service.\n- Searches Gmail inbox for codes received in the last hour, decodes email body, extracts the code via Gemini, and replies.",
+        "height": 800,
+        "width": 2550,
+        "color": 2
+      },
+      "id": "sticky-auth",
+      "name": "Sticky Note - Auth",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1550,
+        -180
+      ],
+      "typeVersion": 1
     }
   ],
   "connections": {
@@ -1185,7 +1265,7 @@
       "main": [
         [
           {
-            "node": "company's knowledge",
+            "node": "Get Company Knowledge Base Docs",
             "type": "main",
             "index": 0
           }
@@ -1221,25 +1301,25 @@
       "main": [
         [
           {
-            "node": "Transcribe a recording",
+            "node": "Transcribe Audio with Gemini",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Transcribe a recording": {
+    "Transcribe Audio with Gemini": {
       "main": [
         [
           {
-            "node": "company's knowledge",
+            "node": "Get Company Knowledge Base Docs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "company's knowledge": {
+    "Get Company Knowledge Base Docs": {
       "main": [
         [
           {
@@ -1254,25 +1334,25 @@
       "main": [
         [
           {
-            "node": "Date & Time",
+            "node": "Get Current Timestamp",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Date & Time": {
+    "Get Current Timestamp": {
       "main": [
         [
           {
-            "node": "Google Sheets",
+            "node": "Log Conversation to Google Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Sheets": {
+    "Log Conversation to Google Sheets": {
       "main": [
         [
           {
@@ -1287,14 +1367,14 @@
       "main": [
         [
           {
-            "node": "If",
+            "node": "If within 24h window",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "If": {
+    "If within 24h window": {
       "main": [
         [
           {
@@ -1393,21 +1473,21 @@
       "main": [
         [
           {
-            "node": "Search Gmail",
+            "node": "Search Verification Email in Gmail",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send Error (No User)",
+            "node": "Send Unauthorized Error on WhatsApp",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Search Gmail": {
+    "Search Verification Email in Gmail": {
       "main": [
         [
           {
@@ -1429,7 +1509,7 @@
         ],
         [
           {
-            "node": "Send Error (No Email)",
+            "node": "Send Email Not Found Error on WhatsApp",
             "type": "main",
             "index": 0
           }
@@ -1451,21 +1531,21 @@
       "main": [
         [
           {
-            "node": "Send Code Reply",
+            "node": "Send Verification Code on WhatsApp",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send Error (No Email)",
+            "node": "Send Email Not Found Error on WhatsApp",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Intent Model": {
+    "Intent Model (Gemini)": {
       "ai_languageModel": [
         [
           {
@@ -1476,7 +1556,7 @@
         ]
       ]
     },
-    "Extract Model": {
+    "Extract Model (Gemini)": {
       "ai_languageModel": [
         [
           {
@@ -1502,14 +1582,14 @@
       "main": [
         [
           {
-            "node": "Get Full Email",
+            "node": "Get Verification Email Content",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get Full Email": {
+    "Get Verification Email Content": {
       "main": [
         [
           {
@@ -1557,14 +1637,14 @@
       "main": [
         [
           {
-            "node": "Analyze Payment Image",
+            "node": "Analyze Payment Image with Gemini Vision",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Analyze Payment Image": {
+    "Analyze Payment Image with Gemini Vision": {
       "main": [
         [
           {
@@ -1590,32 +1670,32 @@
       "main": [
         [
           {
-            "node": "Send Verificando",
+            "node": "Send Verifying Status on WhatsApp",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send Image Description",
+            "node": "Send Visual Description on WhatsApp",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send Verificando": {
+    "Send Verifying Status on WhatsApp": {
       "main": [
         [
           {
-            "node": "Fetch Dollar Rates",
+            "node": "Fetch Current Dolar Rates",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch Dollar Rates": {
+    "Fetch Current Dolar Rates": {
       "main": [
         [
           {
@@ -1630,40 +1710,40 @@
       "main": [
         [
           {
-            "node": "Create Sheet Tab",
+            "node": "Create Daily Sheet Tab",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Create Sheet Tab": {
+    "Create Daily Sheet Tab": {
       "main": [
         [
           {
-            "node": "Set Headers & Summary",
+            "node": "Initialize Sheet Headers & Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Headers & Summary": {
+    "Initialize Sheet Headers & Summary": {
       "main": [
         [
           {
-            "node": "Append Payment Row",
+            "node": "Save Payment Row to Google Sheet",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Append Payment Row": {
+    "Save Payment Row to Google Sheet": {
       "main": [
         [
           {
-            "node": "Send Payment Confirmation",
+            "node": "Send Payment Confirmation on WhatsApp",
             "type": "main",
             "index": 0
           }
